@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Q版人物梗圖庫｜Chibi Meme Archive</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', '"Microsoft JhengHei"', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #fffdf9;
+    }
+    .modal-backdrop {
+      backdrop-filter: blur(4px);
+    }
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-amber-50/40 text-stone-800 antialiased flex flex-col">
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-30 border-b border-amber-200/80 bg-white/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+      <button
+        id="brandHomeBtn"
+        type="button"
+        class="group flex items-center gap-3 text-left focus:outline-none"
+      >
+        <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-white shadow-sm transition-transform group-hover:scale-105">
+          <i data-lucide="sparkles" class="h-5 w-5"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-stone-900 sm:text-xl">Q版人物梗圖庫</h1>
+          <p class="text-xs text-stone-500">Chibi Meme Archive · 主題收藏與一鍵下載</p>
+        </div>
+      </button>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          id="resetPublicBtn"
+          type="button"
+          title="清除本地測試暫存，還原為 index.html 內的公開資料"
+          class="inline-flex items-center gap-1.5 rounded-2xl border border-amber-200 bg-amber-50/70 px-3.5 py-2 text-xs font-medium text-amber-800 transition hover:bg-amber-100 sm:text-sm"
+        >
+          <i data-lucide="rotate-ccw" class="h-4 w-4"></i>
+          <span>重設公開版</span>
+        </button>
+        <button
+          id="exportDataBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-2xl bg-amber-500 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-600 active:scale-[0.98] sm:text-sm"
+        >
+          <i data-lucide="code-2" class="h-4 w-4"></i>
+          <span>匯出公開資料</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+    <!-- ==================== 視圖 1：首頁主題資料夾列表 ==================== -->
+    <section id="foldersView" class="space-y-6">
+      <!-- 歡迎橫幅與操作列 -->
+      <div class="rounded-3xl border border-amber-200/80 bg-gradient-to-br from-white via-amber-50/60 to-orange-50/50 p-5 shadow-sm sm:p-7">
+        <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div class="space-y-1.5">
+            <div class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+              <i data-lucide="folder-heart" class="h-3.5 w-3.5"></i>
+              <span id="totalStatsBadge">0 個主題 · 0 張梗圖</span>
+            </div>
+            <h2 class="text-2xl font-bold text-stone-900 sm:text-3xl">依主題探索可愛 Q 版梗圖</h2>
+            <p class="max-w-2xl text-sm leading-relaxed text-stone-600">
+              點選任意主題資料夾即可瀏覽全部梗圖、放大預覽與一鍵下載。站長可直接於瀏覽器測試新增或編輯，再透過右上角「匯出公開資料」同步至 GitHub Pages。
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div class="relative w-full sm:w-64">
+              <i data-lucide="search" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400"></i>
+              <input
+                id="folderSearchInput"
+                type="search"
+                placeholder="搜尋主題名稱或說明..."
+                class="w-full rounded-2xl border border-amber-200 bg-white py-2.5 pl-10 pr-4 text-sm text-stone-800 placeholder:text-stone-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200"
+              />
+            </div>
+            <button
+              id="createFolderBtn"
+              type="button"
+              class="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-600 active:scale-[0.98]"
+            >
+              <i data-lucide="folder-plus" class="h-4 w-4"></i>
+              <span>新增主題資料夾</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 資料夾卡片格線 -->
+      <div id="foldersGrid" class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"></div>
+
+      <!-- 首頁空狀態 -->
+      <div id="foldersEmptyState" class="hidden rounded-3xl border border-dashed border-amber-300 bg-white/80 px-6 py-14 text-center">
+        <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-3xl bg-amber-100 text-amber-600">
+          <i data-lucide="folder-open" class="h-8 w-8"></i>
+        </div>
+        <h3 id="foldersEmptyTitle" class="text-lg font-bold text-stone-800">目前還沒有主題資料夾</h3>
+        <p id="foldersEmptyDesc" class="mx-auto mt-1.5 max-w-md text-sm text-stone-500">
+          建立第一個 Q 版梗圖主題資料夾，開始分類整理你的收藏吧！
+        </p>
+        <button
+          id="emptyCreateFolderBtn"
+          type="button"
+          class="mt-5 inline-flex items-center gap-2 rounded-2xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-600"
+        >
+          <i data-lucide="plus" class="h-4 w-4"></i>
+          <span>新增主題資料夾</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 視圖 2：資料夾內部細節 ==================== -->
+    <section id="detailView" class="hidden space-y-6">
+      <!-- 返回與資料夾資訊卡片 -->
+      <div class="space-y-4">
+        <button
+          id="backToFoldersBtn"
+          type="button"
+          class="inline-flex items-center gap-2 rounded-2xl border border-amber-200 bg-white px-4 py-2 text-sm font-medium text-stone-700 shadow-sm transition hover:border-amber-300 hover:bg-amber-50"
+        >
+          <i data-lucide="arrow-left" class="h-4 w-4 text-amber-600"></i>
+          <span>返回主題資料夾列表</span>
+        </button>
+
+        <div class="rounded-3xl border border-amber-200/80 bg-white p-5 shadow-sm sm:p-6">
+          <div class="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <div class="h-24 w-32 shrink-0 overflow-hidden rounded-2xl border border-amber-100 bg-amber-50 sm:h-28 sm:w-36">
+                <img
+                  id="detailCoverImg"
+                  src=""
+                  alt="資料夾封面"
+                  class="h-full w-full object-cover"
+                />
+              </div>
+              <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 id="detailFolderName" class="text-2xl font-bold text-stone-900"></h2>
+                  <span id="detailCountBadge" class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-0.5 text-xs font-semibold text-amber-800">
+                    <i data-lucide="images" class="h-3.5 w-3.5"></i>
+                    <span>0 張梗圖</span>
+                  </span>
+                </div>
+                <p id="detailFolderDesc" class="max-w-2xl text-sm leading-relaxed text-stone-600"></p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 self-start md:self-center">
+              <button
+                id="editFolderBtn"
+                type="button"
+                class="inline-flex items-center gap-1.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-800 transition hover:bg-amber-100"
+              >
+                <i data-lucide="pencil" class="h-4 w-4"></i>
+                <span>編輯資料夾</span>
+              </button>
+              <button
+                id="deleteFolderBtn"
+                type="button"
+                class="inline-flex items-center gap-1.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-medium text-rose-600 transition hover:bg-rose-100"
+              >
+                <i data-lucide="trash-2" class="h-4 w-4"></i>
+                <span>刪除資料夾</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 內頁工具列（搜尋與新增梗圖） -->
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="relative w-full sm:max-w-xs">
+          <i data-lucide="search" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400"></i>
+          <input
+            id="imageSearchInput"
+            type="search"
+            placeholder="搜尋梗圖標題或備註..."
+            class="w-full rounded-2xl border border-amber-200 bg-white py-2.5 pl-10 pr-4 text-sm text-stone-800 placeholder:text-stone-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200"
+          />
+        </div>
+
+        <button
+          id="addImageBtn"
+          type="button"
+          class="inline-flex items-center justify-center gap-2 rounded-2xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-600 active:scale-[0.98]"
+        >
+          <i data-lucide="image-plus" class="h-4 w-4"></i>
+          <span>新增梗圖到此主題</span>
+        </button>
+      </div>
+
+      <!-- 梗圖卡片格線 -->
+      <div id="imagesGrid" class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"></div>
+
+      <!-- 內頁空狀態 -->
+      <div id="imagesEmptyState" class="hidden rounded-3xl border border-dashed border-amber-300 bg-white/80 px-6 py-14 text-center">
+        <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-3xl bg-amber-100 text-amber-600">
+          <i data-lucide="image-off" class="h-8 w-8"></i>
+        </div>
+        <h3 id="imagesEmptyTitle" class="text-lg font-bold text-stone-800">這個資料夾還沒有梗圖</h3>
+        <p id="imagesEmptyDesc" class="mx-auto mt-1.5 max-w-md text-sm text-stone-500">
+          上傳或新增第一張 Q 版人物梗圖，讓這個主題豐富起來吧！
+        </p>
+        <button
+          id="emptyAddImageBtn"
+          type="button"
+          class="mt-5 inline-flex items-center gap-2 rounded-2xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-600"
+        >
+          <i data-lucide="image-plus" class="h-4 w-4"></i>
+          <span>新增梗圖到此主題</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 頁尾 -->
+  <footer class="border-t border-amber-200/70 bg-white/70 py-5 text-center text-xs text-stone-500">
+    <p>Q版人物梗圖庫 · 靜態部署於 GitHub Pages · 本地暫存 Key：<code class="rounded bg-amber-100/80 px-1.5 py-0.5 text-amber-800">chibi_folder_store_v4</code></p>
+  </footer>
+
+  <!-- ==================== Modal 1：新增 / 編輯主題資料夾 ==================== -->
+  <div id="folderModal" class="modal-backdrop fixed inset-0 z-40 hidden items-center justify-center bg-stone-900/50 p-4">
+    <div class="w-full max-w-lg rounded-3xl border border-amber-200 bg-white p-6 shadow-xl">
+      <div class="mb-4 flex items-center justify-between">
+        <h3 id="folderModalTitle" class="text-lg font-bold text-stone-900">新增主題資料夾</h3>
+        <button type="button" data-close-modal="folderModal" class="rounded-xl p-1.5 text-stone-400 transition hover:bg-amber-50 hover:text-stone-700">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+
+      <form id="folderForm" class="space-y-4" novalidate>
+        <input type="hidden" id="folderFormId" />
+
+        <div>
+          <label for="folderNameInput" class="mb-1.5 block text-sm font-semibold text-stone-700">
+            主題名稱 <span class="text-rose-500">*</span>
+          </label>
+          <input
+            id="folderNameInput"
+            type="text"
+            maxlength="40"
+            placeholder="例如：社畜日常與職場求生"
+            class="w-full rounded-2xl border border-amber-200 px-4 py-2.5 text-sm text-stone-800 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200"
+          />
+        </div>
+
+        <div>
+          <label for="folderDescInput" class="mb-1.5 block text-sm font-semibold text-stone-700">主題說明</label>
+          <textarea
+            id="folderDescInput"
+            rows="2"
+            maxlength="120"
+            placeholder="簡短介紹這個主題資料夾收錄了哪些梗圖..."
+            class="w-full rounded-2xl border border-amber-200 px-4 py-2.5 text-sm text-stone-800 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200"
+          ></textarea>
+        </div>
+
+        <div class="space-y-2.5">
+          <label class="block text-sm font-semibold text-stone-700">
+            封面圖片 <span class="text-rose-500">*</span>
+          </label>
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div class="h-24 w-32 shrink-0 overflow-hidden rounded-2xl border border-amber-200 bg-amber-50">
+              <img id="folderCoverPreview" src="" alt="封面預覽" class="hidden h-full w-full object-cover" />
+              <div id="folderCoverPlaceholder" class="flex h-full w-full flex-col items-center justify-center text-xs text-amber-600">
+                <i data-lucide="image" class="mb-1 h-5 w-5"></i>
+                <span>尚未選擇</span>
+              </div>
+            </div>
+            <div class="flex-1 space-y-2">
+              <label class="inline-flex cursor-pointer items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100">
+                <i data-lucide="upload" class="h-4 w-4"></i>
+                <span>上傳本地封面圖</span>
+                <input id="folderCoverFile" type="file" accept="image/*" class="hidden" />
+              </label>
+              <input
+                id="folderCoverPathInput"
+                type="text"
+                placeholder="或直接輸入路徑，例如：assets/cover-work.svg"
+                class="w-full rounded-xl border border-amber-200 px-3 py-2 text-xs text-stone-700 placeholder:text-stone-400 focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        <p id="folderFormError" class="hidden rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-600"></p>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" data-close-modal="folderModal" class="rounded-2xl border border-stone-200 px-4 py-2 text-sm font-medium text-stone-600 hover:bg-stone-50">
+            取消
+          </button>
+          <button type="submit" class="rounded-2xl bg-amber-500 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-600">
+            儲存資料夾
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 2：新增 / 編輯梗圖 ==================== -->
+  <div id="imageModal" class="modal-backdrop fixed inset-0 z-40 hidden items-center justify-center bg-stone-900/50 p-4">
+    <div class="w-full max-w-lg rounded-3xl border border-amber-200 bg-white p-6 shadow-xl">
+      <div class="mb-4 flex items-center justify-between">
+        <h3 id="imageModalTitle" class="text-lg font-bold text-stone-900">新增梗圖到此主題</h3>
+        <button type="button" data-close-modal="imageModal" class="rounded-xl p-1.5 text-stone-400 transition hover:bg-amber-50 hover:text-stone-700">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+
+      <form id="imageForm" class="space-y-4" novalidate>
+        <input type="hidden" id="imageFormId" />
+
+        <div>
+          <label for="imageTitleInput" class="mb-1.5 block text-sm font-semibold text-stone-700">
+            梗圖標題 <span class="text-rose-500">*</span>
+          </label>
+          <input
+            id="imageTitleInput"
+            type="text"
+            maxlength="50"
+            placeholder="例如：禮拜一靈魂出竅中"
+            class="w-full rounded-2xl border border-amber-200 px-4 py-2.5 text-sm text-stone-800 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200"
+          />
+        </div>
+
+        <div>
+          <label for="imageNoteInput" class="mb-1.5 block text-sm font-semibold text-stone-700">備註說明</label>
+          <textarea
+            id="imageNoteInput"
+            rows="2"
+            maxlength="160"
+            placeholder="可填寫適用情境、台詞或補充說明..."
+            class="w-full rounded-2xl border border-amber-200 px-4 py-2.5 text-sm text-stone-800 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200"
+          ></textarea>
+        </div>
+
+        <div class="space-y-2.5">
+          <label class="block text-sm font-semibold text-stone-700">
+            梗圖檔案 <span class="text-rose-500">*</span>
+          </label>
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div class="h-28 w-28 shrink-0 overflow-hidden rounded-2xl border border-amber-200 bg-amber-50">
+              <img id="imageFilePreview" src="" alt="梗圖預覽" class="hidden h-full w-full object-contain bg-white" />
+              <div id="imageFilePlaceholder" class="flex h-full w-full flex-col items-center justify-center text-xs text-amber-600">
+                <i data-lucide="image-plus" class="mb-1 h-5 w-5"></i>
+                <span>尚未選擇</span>
+              </div>
+            </div>
+            <div class="flex-1 space-y-2">
+              <label class="inline-flex cursor-pointer items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100">
+                <i data-lucide="upload" class="h-4 w-4"></i>
+                <span>上傳圖片檔</span>
+                <input id="imageFileInput" type="file" accept="image/*" class="hidden" />
+              </label>
+              <input
+                id="imagePathInput"
+                type="text"
+                placeholder="或直接輸入路徑，例如：assets/meme-ok.png"
+                class="w-full rounded-xl border border-amber-200 px-3 py-2 text-xs text-stone-700 placeholder:text-stone-400 focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        <p id="imageFormError" class="hidden rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-600"></p>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" data-close-modal="imageModal" class="rounded-2xl border border-stone-200 px-4 py-2 text-sm font-medium text-stone-600 hover:bg-stone-50">
+            取消
+          </button>
+          <button type="submit" class="rounded-2xl bg-amber-500 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-600">
+            儲存梗圖
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 3：梗圖燈箱預覽 ==================== -->
+  <div id="lightboxModal" class="modal-backdrop fixed inset-0 z-50 hidden flex-col items-center justify-center bg-stone-950/85 p-4">
+    <div class="relative flex w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+      <!-- 頂部工具列 -->
+      <div class="flex items-center justify-between border-b border-amber-100 px-5 py-3.5">
+        <div class="min-w-0">
+          <h3 id="lightboxTitle" class="truncate text-base font-bold text-stone-900 sm:text-lg"></h3>
+          <p id="lightboxCounter" class="text-xs text-stone-500"></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            id="lightboxDownloadBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-2xl bg-amber-500 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-amber-600 sm:text-sm"
+          >
+            <i data-lucide="download" class="h-4 w-4"></i>
+            <span>下載原圖</span>
+          </button>
+          <button
+            type="button"
+            data-close-modal="lightboxModal"
+            class="rounded-2xl border border-stone-200 p-2 text-stone-500 transition hover:bg-stone-100 hover:text-stone-800"
+          >
+            <i data-lucide="x" class="h-5 w-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 圖片展示區 -->
+      <div class="relative flex min-h-[300px] max-h-[68vh] items-center justify-center bg-amber-50/50 p-4 sm:p-6">
+        <button
+          id="lightboxPrevBtn"
+          type="button"
+          title="上一張 (左方向鍵)"
+          class="absolute left-3 top-1/2 -translate-y-1/2 rounded-full border border-amber-200 bg-white/90 p-2.5 text-stone-700 shadow-md transition hover:bg-amber-500 hover:text-white"
+        >
+          <i data-lucide="chevron-left" class="h-5 w-5"></i>
+        </button>
+
+        <img
+          id="lightboxImg"
+          src=""
+          alt="梗圖放大預覽"
+          class="max-h-[60vh] max-w-full rounded-2xl object-contain shadow-sm"
+        />
+
+        <button
+          id="lightboxNextBtn"
+          type="button"
+          title="下一張 (右方向鍵)"
+          class="absolute right-3 top-1/2 -translate-y-1/2 rounded-full border border-amber-200 bg-white/90 p-2.5 text-stone-700 shadow-md transition hover:bg-amber-500 hover:text-white"
+        >
+          <i data-lucide="chevron-right" class="h-5 w-5"></i>
+        </button>
+      </div>
+
+      <!-- 備註說明區 -->
+      <div class="border-t border-amber-100 bg-white px-5 py-3.5">
+        <p id="lightboxNote" class="text-sm text-stone-600"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 4：確認刪除 / 重設視窗 ==================== -->
+  <div id="confirmModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/50 p-4">
+    <div class="w-full max-w-md rounded-3xl border border-amber-200 bg-white p-6 shadow-xl">
+      <div class="mb-3 flex items-center gap-3">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-rose-100 text-rose-600">
+          <i data-lucide="alert-triangle" class="h-5 w-5"></i>
+        </div>
+        <h3 id="confirmTitle" class="text-lg font-bold text-stone-900">確認操作</h3>
+      </div>
+      <p id="confirmMessage" class="text-sm leading-relaxed text-stone-600"></p>
+      <div class="mt-6 flex items-center justify-end gap-2.5">
+        <button type="button" data-close-modal="confirmModal" class="rounded-2xl border border-stone-200 px-4 py-2 text-sm font-medium text-stone-600 hover:bg-stone-50">
+          取消
+        </button>
+        <button id="confirmActionBtn" type="button" class="rounded-2xl bg-rose-500 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-600">
+          確定執行
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 5：匯出公開資料 JSON ==================== -->
+  <div id="exportModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/50 p-4">
+    <div class="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-3xl border border-amber-200 bg-white p-6 shadow-xl">
+      <div class="mb-3 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-stone-900">匯出公開資料（initialData JSON）</h3>
+          <p class="text-xs text-stone-500">複製下方 JSON 並覆蓋回 index.html 內的 <code class="rounded bg-amber-100 px-1 text-amber-800">const initialData = ...</code></p>
+        </div>
+        <button type="button" data-close-modal="exportModal" class="rounded-xl p-1.5 text-stone-400 transition hover:bg-amber-50 hover:text-stone-700">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+
+      <div id="exportBase64Warning" class="mb-3 hidden rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-900"></div>
+
+      <textarea
+        id="exportJsonTextarea"
+        readonly
+        rows="12"
+        class="w-full flex-1 rounded-2xl border border-amber-200 bg-stone-900 p-4 font-mono text-xs text-amber-100 focus:outline-none"
+      ></textarea>
+
+      <div class="mt-4 flex flex-wrap items-center justify-end gap-2.5">
+        <button type="button" data-close-modal="exportModal" class="rounded-2xl border border-stone-200 px-4 py-2 text-sm font-medium text-stone-600 hover:bg-stone-50">
+          關閉
+        </button>
+        <button id="downloadJsonBtn" type="button" class="inline-flex items-center gap-1.5 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-800 hover:bg-amber-100">
+          <i data-lucide="file-down" class="h-4 w-4"></i>
+          <span>下載 JSON 檔</span>
+        </button>
+        <button id="copyJsonBtn" type="button" class="inline-flex items-center gap-1.5 rounded-2xl bg-amber-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-amber-600">
+          <i data-lucide="copy" class="h-4 w-4"></i>
+          <span>一鍵複製 JSON</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 提示容器 -->
+  <div id="toastContainer" class="pointer-events-none fixed bottom-5 right-5 z-[60] flex flex-col gap-2"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'chibi_folder_store_v4';
+
+      // ============================================================
+      // 公開永久資料（部署於 GitHub Pages 後所有訪客看到的預設內容）
+      // 更新步驟：匯出 JSON 後，直接取代下方 initialData 物件即可
+      // ============================================================
+      const initialData = {
+        folders: [
+          {
+            id: 'folder_work',
+            name: '社畜日常與職場求生',
+            description: '週一症候群、咖啡續命、準時下班與各種職場內心戲 Q 版梗圖。',
+            coverUrl: 'assets/cover-work.svg',
+            createdAt: '2026-12-16T00:00:00.000Z'
+          },
+          {
+            id: 'folder_daily',
+            name: '吃貨與廢柴日常',
+            description: '宵夜吃不停、再睡五分鐘，專屬於放假廢柴模式的療癒日常。',
+            coverUrl: 'assets/cover-daily.svg',
+            createdAt: '2026-12-16T00:01:00.000Z'
+          },
+          {
+            id: 'folder_reaction',
+            name: '萬用聊天回覆梗',
+            description: '群組聊天必備！收到沒問題、震驚到模糊等各種情緒反應貼圖。',
+            coverUrl: 'assets/cover-reaction.svg',
+            createdAt: '2026-12-16T00:02:00.000Z'
+          }
+        ],
+        images: [
+          {
+            id: 'img_work_1',
+            folderId: 'folder_work',
+            title: '禮拜一靈魂出竅中',
+            note: '適合星期一早上被問進度時傳給同事看。',
+            imageUrl: 'assets/meme-work-tired.svg',
+            createdAt: '2026-12-16T00:10:00.000Z'
+          },
+          {
+            id: 'img_work_2',
+            folderId: 'folder_work',
+            title: '先喝一口咖啡續命',
+            note: '開會前還沒清醒的標準狀態，冰美式就是生命之水。',
+            imageUrl: 'assets/meme-work-coffee.svg',
+            createdAt: '2026-12-16T00:11:00.000Z'
+          },
+          {
+            id: 'img_work_3',
+            folderId: 'folder_work',
+            title: '今日份工作完成，閃人！',
+            note: '下班打卡那一刻的快樂心情。',
+            imageUrl: 'assets/meme-work-done.svg',
+            createdAt: '2026-12-16T00:12:00.000Z'
+          },
+          {
+            id: 'img_daily_1',
+            folderId: 'folder_daily',
+            title: '熱量什麼的明天再說',
+            note: '半夜看到美食或被揪吃宵夜時的最佳回覆。',
+            imageUrl: 'assets/meme-daily-eat.svg',
+            createdAt: '2026-12-16T00:13:00.000Z'
+          },
+          {
+            id: 'img_daily_2',
+            folderId: 'folder_daily',
+            title: '好啦... 再睡五分鐘',
+            note: '週末賴床必備，代表接下來還會睡一小時。',
+            imageUrl: 'assets/meme-daily-sleep.svg',
+            createdAt: '2026-12-16T00:14:00.000Z'
+          },
+          {
+            id: 'img_react_1',
+            folderId: 'folder_reaction',
+            title: '收到！完全沒問題！',
+            note: '充滿精神與誠意的萬用 OK 確認圖。',
+            imageUrl: 'assets/meme-react-ok.svg',
+            createdAt: '2026-12-16T00:15:00.000Z'
+          },
+          {
+            id: 'img_react_2',
+            folderId: 'folder_reaction',
+            title: '什麼？！震驚到模糊',
+            note: '聽到八卦或突發消息時的誇張反應。',
+            imageUrl: 'assets/meme-react-shock.svg',
+            createdAt: '2026-12-16T00:16:00.000Z'
+          }
+        ]
+      };
+
+      // 破圖容錯佔位圖（SVG Data URI）
+      const FALLBACK_IMAGE =
+        'data:image/svg+xml;charset=UTF-8,' +
+        encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">' +
+          '<rect width="400" height="300" fill="#FEF3C7"/>' +
+          '<text x="200" y="145" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#B45309">圖片載入失敗</text>' +
+          '<text x="200" y="175" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#D97706">請確認 assets/ 路徑與檔名</text>' +
+          '</svg>'
+        );
+
+      // 全域應用程式狀態
+      const state = {
+        data: { folders: [], images: [] },
+        currentView: 'folders',
+        activeFolderId: null,
+        folderSearch: '',
+        imageSearch: '',
+        lightboxImageId: null,
+        pendingConfirmAction: null
+      };
+
+      // DOM 快取
+      const el = {
+        foldersView: document.getElementById('foldersView'),
+        detailView: document.getElementById('detailView'),
+        brandHomeBtn: document.getElementById('brandHomeBtn'),
+        resetPublicBtn: document.getElementById('resetPublicBtn'),
+        exportDataBtn: document.getElementById('exportDataBtn'),
+        totalStatsBadge: document.getElementById('totalStatsBadge'),
+        folderSearchInput: document.getElementById('folderSearchInput'),
+        createFolderBtn: document.getElementById('createFolderBtn'),
+        emptyCreateFolderBtn: document.getElementById('emptyCreateFolderBtn'),
+        foldersGrid: document.getElementById('foldersGrid'),
+        foldersEmptyState: document.getElementById('foldersEmptyState'),
+        foldersEmptyTitle: document.getElementById('foldersEmptyTitle'),
+        foldersEmptyDesc: document.getElementById('foldersEmptyDesc'),
+
+        backToFoldersBtn: document.getElementById('backToFoldersBtn'),
+        detailCoverImg: document.getElementById('detailCoverImg'),
+        detailFolderName: document.getElementById('detailFolderName'),
+        detailCountBadge: document.getElementById('detailCountBadge'),
+        detailFolderDesc: document.getElementById('detailFolderDesc'),
+        editFolderBtn: document.getElementById('editFolderBtn'),
+        deleteFolderBtn: document.getElementById('deleteFolderBtn'),
+        imageSearchInput: document.getElementById('imageSearchInput'),
+        addImageBtn: document.getElementById('addImageBtn'),
+        emptyAddImageBtn: document.getElementById('emptyAddImageBtn'),
+        imagesGrid: document.getElementById('imagesGrid'),
+        imagesEmptyState: document.getElementById('imagesEmptyState'),
+        imagesEmptyTitle: document.getElementById('imagesEmptyTitle'),
+        imagesEmptyDesc: document.getElementById('imagesEmptyDesc'),
+
+        folderModal: document.getElementById('folderModal'),
+        folderModalTitle: document.getElementById('folderModalTitle'),
+        folderForm: document.getElementById('folderForm'),
+        folderFormId: document.getElementById('folderFormId'),
+        folderNameInput: document.getElementById('folderNameInput'),
+        folderDescInput: document.getElementById('folderDescInput'),
+        folderCoverFile: document.getElementById('folderCoverFile'),
+        folderCoverPathInput: document.getElementById('folderCoverPathInput'),
+        folderCoverPreview: document.getElementById('folderCoverPreview'),
+        folderCoverPlaceholder: document.getElementById('folderCoverPlaceholder'),
+        folderFormError: document.getElementById('folderFormError'),
+
+        imageModal: document.getElementById('imageModal'),
+        imageModalTitle: document.getElementById('imageModalTitle'),
+        imageForm: document.getElementById('imageForm'),
+        imageFormId: document.getElementById('imageFormId'),
+        imageTitleInput: document.getElementById('imageTitleInput'),
+        imageNoteInput: document.getElementById('imageNoteInput'),
+        imageFileInput: document.getElementById('imageFileInput'),
+        imagePathInput: document.getElementById('imagePathInput'),
+        imageFilePreview: document.getElementById('imageFilePreview'),
+        imageFilePlaceholder: document.getElementById('imageFilePlaceholder'),
+        imageFormError: document.getElementById('imageFormError'),
+
+        lightboxModal: document.getElementById('lightboxModal'),
+        lightboxTitle: document.getElementById('lightboxTitle'),
+        lightboxCounter: document.getElementById('lightboxCounter'),
+        lightboxImg: document.getElementById('lightboxImg'),
+        lightboxNote: document.getElementById('lightboxNote'),
+        lightboxPrevBtn: document.getElementById('lightboxPrevBtn'),
+        lightboxNextBtn: document.getElementById('lightboxNextBtn'),
+        lightboxDownloadBtn: document.getElementById('lightboxDownloadBtn'),
+
+        confirmModal: document.getElementById('confirmModal'),
+        confirmTitle: document.getElementById('confirmTitle'),
+        confirmMessage: document.getElementById('confirmMessage'),
+        confirmActionBtn: document.getElementById('confirmActionBtn'),
+
+        exportModal: document.getElementById('exportModal'),
+        exportBase64Warning: document.getElementById('exportBase64Warning'),
+        exportJsonTextarea: document.getElementById('exportJsonTextarea'),
+        copyJsonBtn: document.getElementById('copyJsonBtn'),
+        downloadJsonBtn: document.getElementById('downloadJsonBtn'),
+
+        toastContainer: document.getElementById('toastContainer')
+      };
+
+      // ==================== 工具函式 ====================
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function sanitizeUrl(url) {
+        const trimmed = String(url ?? '').trim();
+        if (!trimmed) return FALLBACK_IMAGE;
+        if (
+          trimmed.startsWith('assets/') ||
+          trimmed.startsWith('./') ||
+          trimmed.startsWith('https://') ||
+          trimmed.startsWith('http://') ||
+          trimmed.startsWith('data:image/')
+        ) {
+          return trimmed;
+        }
+        return FALLBACK_IMAGE;
+      }
+
+      function renderIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
+      function cloneData(source) {
+        return JSON.parse(JSON.stringify(source));
+      }
+
+      function generateId(prefix) {
+        return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      function showToast(message, type = 'success') {
+        const toast = document.createElement('div');
+        const colors =
+          type === 'error'
+            ? 'border-rose-200 bg-rose-50 text-rose-800'
+            : type === 'warning'
+            ? 'border-amber-300 bg-amber-50 text-amber-900'
+            : 'border-amber-200 bg-white text-stone-800';
+
+        toast.className = `pointer-events-auto flex items-center gap-2 rounded-2xl border px-4 py-3 text-sm font-medium shadow-lg transition-all duration-300 ${colors}`;
+        toast.innerHTML = `
+          <i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="h-4 w-4 shrink-0 ${type === 'error' ? 'text-rose-500' : 'text-amber-500'}"></i>
+          <span>${escapeHtml(message)}</span>
+        `;
+        el.toastContainer.appendChild(toast);
+        renderIcons();
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 2800);
+      }
+
+      // ==================== 資料讀寫 ====================
+      function loadData() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.folders) && Array.isArray(parsed.images)) {
+              state.data = parsed;
+              return;
+            }
+          }
+        } catch (err) {
+          console.warn('讀取 localStorage 失敗，將還原預設資料：', err);
+        }
+        state.data = cloneData(initialData);
+        saveData();
+      }
+
+      function saveData() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+          return true;
+        } catch (err) {
+          console.error('儲存至 localStorage 失敗：', err);
+          showToast('瀏覽器本地暫存空間已滿（約 5MB 上限），請縮減圖片大小或改用 assets/ 路徑！', 'error');
+          return false;
+        }
+      }
+
+      // 將上傳的圖片轉為 Data URL（大型靜態圖自動適度壓縮以節省 localStorage 空間）
+      function readImageFileAsDataUrl(file) {
+        return new Promise((resolve, reject) => {
+          if (!file || !file.type.startsWith('image/')) {
+            reject(new Error('請選擇有效的圖片檔案'));
+            return;
+          }
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('讀取圖片失敗'));
+          reader.onload = () => {
+            const dataUrl = reader.result;
+            // SVG 與 GIF 直接保留原始內容，避免破壞向量或動畫
+            if (file.type === 'image/svg+xml' || file.type === 'image/gif' || file.size <= 450 * 1024) {
+              resolve(dataUrl);
+              return;
+            }
+            // 較大的 PNG / JPG / WebP 進行等比縮圖壓縮
+            const img = new Image();
+            img.onerror = () => resolve(dataUrl);
+            img.onload = () => {
+              const maxSide = 1200;
+              let { width, height } = img;
+              if (width > maxSide || height > maxSide) {
+                if (width > height) {
+                  height = Math.round((height * maxSide) / width);
+                  width = maxSide;
+                } else {
+                  width = Math.round((width * maxSide) / height);
+                  height = maxSide;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, width, height);
+              const outputType = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+              resolve(canvas.toDataURL(outputType, 0.85));
+            };
+            img.src = dataUrl;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // ==================== 視圖切換與渲染 ====================
+      function switchView(viewName, folderId = null) {
+        state.currentView = viewName;
+        if (viewName === 'detail') {
+          const targetFolder = state.data.folders.find((f) => f.id === folderId);
+          if (!targetFolder) {
+            state.currentView = 'folders';
+            state.activeFolderId = null;
+          } else {
+            state.activeFolderId = folderId;
+            state.imageSearch = '';
+            el.imageSearchInput.value = '';
+          }
+        } else {
+          state.activeFolderId = null;
+        }
+
+        el.foldersView.classList.toggle('hidden', state.currentView !== 'folders');
+        el.detailView.classList.toggle('hidden', state.currentView !== 'detail');
+
+        if (state.currentView === 'folders') {
+          renderFoldersView();
+        } else {
+          renderDetailView();
+        }
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        renderIcons();
+      }
+
+      function getImagesByFolder(folderId) {
+        return state.data.images.filter((img) => img.folderId === folderId);
+      }
+
+      function renderFoldersView() {
+        const totalFolders = state.data.folders.length;
+        const totalImages = state.data.images.length;
+        el.totalStatsBadge.textContent = `${totalFolders} 個主題 · ${totalImages} 張梗圖`;
+
+        const keyword = state.folderSearch.trim().toLowerCase();
+        const filteredFolders = state.data.folders.filter((folder) => {
+          if (!keyword) return true;
+          return (
+            folder.name.toLowerCase().includes(keyword) ||
+            (folder.description || '').toLowerCase().includes(keyword)
+          );
+        });
+
+        if (filteredFolders.length === 0) {
+          el.foldersGrid.innerHTML = '';
+          el.foldersEmptyState.classList.remove('hidden');
+          if (keyword) {
+            el.foldersEmptyTitle.textContent = '找不到符合的主題資料夾';
+            el.foldersEmptyDesc.textContent = `沒有符合「${state.folderSearch.trim()}」的主題，試試其他關鍵字吧。`;
+            el.emptyCreateFolderBtn.classList.add('hidden');
+          } else {
+            el.foldersEmptyTitle.textContent = '目前還沒有主題資料夾';
+            el.foldersEmptyDesc.textContent = '建立第一個 Q 版梗圖主題資料夾，開始分類整理你的收藏吧！';
+            el.emptyCreateFolderBtn.classList.remove('hidden');
+          }
+          renderIcons();
+          return;
+        }
+
+        el.foldersEmptyState.classList.add('hidden');
+        el.foldersGrid.innerHTML = filteredFolders
+          .map((folder) => {
+            const count = getImagesByFolder(folder.id).length;
+            const safeCover = sanitizeUrl(folder.coverUrl);
+            const safeDesc = folder.description
+              ? escapeHtml(folder.description)
+              : '尚未填寫主題說明，點進去看看裡面的 Q 版梗圖吧！';
+
+            return `
+              <article
+                data-action="open-folder"
+                data-id="${escapeHtml(folder.id)}"
+                class="group cursor-pointer overflow-hidden rounded-3xl border border-amber-200/80 bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-amber-300 hover:shadow-md flex flex-col"
+              >
+                <div class="relative aspect-[4/3] w-full overflow-hidden bg-amber-50">
+                  <img
+                    src="${escapeHtml(safeCover)}"
+                    alt="${escapeHtml(folder.name)}"
+                    loading="lazy"
+                    onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}';"
+                    class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                  <div class="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-amber-700 shadow-sm backdrop-blur-sm">
+                    <i data-lucide="images" class="h-3.5 w-3.5"></i>
+                    <span>${count} 張</span>
+                  </div>
+                </div>
+                <div class="flex flex-1 flex-col justify-between p-5">
+                  <div>
+                    <h3 class="text-lg font-bold text-stone-900 transition-colors group-hover:text-amber-600">
+                      ${escapeHtml(folder.name)}
+                    </h3>
+                    <p class="mt-1.5 line-clamp-2 text-sm leading-relaxed text-stone-500">
+                      ${safeDesc}
+                    </p>
+                  </div>
+                  <div class="mt-4 flex items-center justify-between border-t border-amber-100 pt-3 text-xs font-semibold text-amber-600">
+                    <span>進入查看梗圖</span>
+                    <i data-lucide="arrow-right" class="h-4 w-4 transition-transform group-hover:translate-x-1"></i>
+                  </div>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+
+        renderIcons();
+      }
+
+      function getFilteredImagesInActiveFolder() {
+        const allImages = getImagesByFolder(state.activeFolderId);
+        const keyword = state.imageSearch.trim().toLowerCase();
+        if (!keyword) return allImages;
+        return allImages.filter(
+          (img) =>
+            img.title.toLowerCase().includes(keyword) ||
+            (img.note || '').toLowerCase().includes(keyword)
+        );
+      }
+
+      function renderDetailView() {
+        const folder = state.data.folders.find((f) => f.id === state.activeFolderId);
+        if (!folder) {
+          switchView('folders');
+          return;
+        }
+
+        const allImages = getImagesByFolder(folder.id);
+        const filteredImages = getFilteredImagesInActiveFolder();
+
+        el.detailCoverImg.src = sanitizeUrl(folder.coverUrl);
+        el.detailCoverImg.onerror = function () {
+          this.onerror = null;
+          this.src = FALLBACK_IMAGE;
+        };
+        el.detailFolderName.textContent = folder.name;
+        el.detailFolderDesc.textContent = folder.description || '這個主題尚未填寫說明。';
+        el.detailCountBadge.innerHTML = `<i data-lucide="images" class="h-3.5 w-3.5"></i><span>${allImages.length} 張梗圖</span>`;
+
+        if (filteredImages.length === 0) {
+          el.imagesGrid.innerHTML = '';
+          el.imagesEmptyState.classList.remove('hidden');
+          if (state.imageSearch.trim()) {
+            el.imagesEmptyTitle.textContent = '找不到符合的梗圖';
+            el.imagesEmptyDesc.textContent = `此主題內沒有符合「${state.imageSearch.trim()}」的梗圖，請更換關鍵字試試。`;
+            el.emptyAddImageBtn.classList.add('hidden');
+          } else {
+            el.imagesEmptyTitle.textContent = '這個資料夾還沒有梗圖';
+            el.imagesEmptyDesc.textContent = '點擊下方按鈕新增第一張 Q 版人物梗圖吧！';
+            el.emptyAddImageBtn.classList.remove('hidden');
+          }
+          renderIcons();
+          return;
+        }
+
+        el.imagesEmptyState.classList.add('hidden');
+        el.imagesGrid.innerHTML = filteredImages
+          .map((img) => {
+            const safeUrl = sanitizeUrl(img.imageUrl);
+            const safeNote = img.note ? escapeHtml(img.note) : '尚未填寫備註說明';
+            return `
+              <article class="group flex flex-col overflow-hidden rounded-3xl border border-amber-200/80 bg-white shadow-sm transition hover:border-amber-300 hover:shadow-md">
+                <button
+                  type="button"
+                  data-action="preview-image"
+                  data-id="${escapeHtml(img.id)}"
+                  class="relative aspect-square w-full overflow-hidden bg-amber-50/60 p-3 focus:outline-none"
+                >
+                  <img
+                    src="${escapeHtml(safeUrl)}"
+                    alt="${escapeHtml(img.title)}"
+                    loading="lazy"
+                    onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}';"
+                    class="h-full w-full rounded-2xl object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                  <span class="absolute bottom-4 right-4 inline-flex items-center gap-1 rounded-full bg-stone-900/70 px-2.5 py-1 text-[11px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
+                    <i data-lucide="zoom-in" class="h-3.5 w-3.5"></i>
+                    <span>點擊放大</span>
+                  </span>
+                </button>
+
+                <div class="flex flex-1 flex-col justify-between p-4 pt-2">
+                  <div>
+                    <h4 class="text-base font-bold text-stone-900">${escapeHtml(img.title)}</h4>
+                    <p class="mt-1 line-clamp-2 text-xs leading-relaxed text-stone-500">${safeNote}</p>
+                  </div>
+
+                  <div class="mt-4 flex items-center gap-2 border-t border-amber-100 pt-3">
+                    <button
+                      type="button"
+                      data-action="download-image"
+                      data-id="${escapeHtml(img.id)}"
+                      class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-3 py-2 text-xs font-semibold text-white transition hover:bg-amber-600"
+                    >
+                      <i data-lucide="download" class="h-3.5 w-3.5"></i>
+                      <span>下載</span>
+                    </button>
+                    <button
+                      type="button"
+                      data-action="edit-image"
+                      data-id="${escapeHtml(img.id)}"
+                      title="編輯標題與備註"
+                      class="inline-flex items-center justify-center rounded-xl border border-amber-200 bg-amber-50 p-2 text-amber-800 transition hover:bg-amber-100"
+                    >
+                      <i data-lucide="pencil" class="h-3.5 w-3.5"></i>
+                    </button>
+                    <button
+                      type="button"
+                      data-action="delete-image"
+                      data-id="${escapeHtml(img.id)}"
+                      title="刪除這張梗圖"
+                      class="inline-flex items-center justify-center rounded-xl border border-rose-200 bg-rose-50 p-2 text-rose-600 transition hover:bg-rose-100"
+                    >
+                      <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+
+        renderIcons();
+      }
+
+      // ==================== Modal 控制 ====================
+      function openModal(modalEl) {
+        modalEl.classList.remove('hidden');
+        modalEl.classList.add('flex');
+        renderIcons();
+      }
+
+      function closeModal(modalEl) {
+        modalEl.classList.add('hidden');
+        modalEl.classList.remove('flex');
+        if (modalEl === el.lightboxModal) {
+          state.lightboxImageId = null;
+        }
+      }
+
+      function updatePreview(imgEl, placeholderEl, url) {
+        const clean = String(url || '').trim();
+        if (!clean) {
+          imgEl.src = '';
+          imgEl.classList.add('hidden');
+          placeholderEl.classList.remove('hidden');
+          return;
+        }
+        imgEl.src = sanitizeUrl(clean);
+        imgEl.onerror = function () {
+          this.onerror = null;
+          this.src = FALLBACK_IMAGE;
+        };
+        imgEl.classList.remove('hidden');
+        placeholderEl.classList.add('hidden');
+      }
+
+      // 資料夾新增 / 編輯表單
+      function openFolderModal(folderId = null) {
+        el.folderFormError.classList.add('hidden');
+        el.folderFormError.textContent = '';
+        el.folderCoverFile.value = '';
+
+        if (folderId) {
+          const folder = state.data.folders.find((f) => f.id === folderId);
+          if (!folder) return;
+          el.folderModalTitle.textContent = '編輯主題資料夾';
+          el.folderFormId.value = folder.id;
+          el.folderNameInput.value = folder.name;
+          el.folderDescInput.value = folder.description || '';
+          el.folderCoverPathInput.value = folder.coverUrl;
+          updatePreview(el.folderCoverPreview, el.folderCoverPlaceholder, folder.coverUrl);
+        } else {
+          el.folderModalTitle.textContent = '新增主題資料夾';
+          el.folderFormId.value = '';
+          el.folderNameInput.value = '';
+          el.folderDescInput.value = '';
+          el.folderCoverPathInput.value = '';
+          updatePreview(el.folderCoverPreview, el.folderCoverPlaceholder, '');
+        }
+        openModal(el.folderModal);
+        el.folderNameInput.focus();
+      }
+
+      // 梗圖新增 / 編輯表單
+      function openImageModal(imageId = null) {
+        el.imageFormError.classList.add('hidden');
+        el.imageFormError.textContent = '';
+        el.imageFileInput.value = '';
+
+        if (imageId) {
+          const img = state.data.images.find((i) => i.id === imageId);
+          if (!img) return;
+          el.imageModalTitle.textContent = '編輯梗圖資訊';
+          el.imageFormId.value = img.id;
+          el.imageTitleInput.value = img.title;
+          el.imageNoteInput.value = img.note || '';
+          el.imagePathInput.value = img.imageUrl;
+          updatePreview(el.imageFilePreview, el.imageFilePlaceholder, img.imageUrl);
+        } else {
+          el.imageModalTitle.textContent = '新增梗圖到此主題';
+          el.imageFormId.value = '';
+          el.imageTitleInput.value = '';
+          el.imageNoteInput.value = '';
+          el.imagePathInput.value = '';
+          updatePreview(el.imageFilePreview, el.imageFilePlaceholder, '');
+        }
+        openModal(el.imageModal);
+        el.imageTitleInput.focus();
+      }
+
+      // 燈箱預覽
+      function openLightbox(imageId) {
+        const list = getFilteredImagesInActiveFolder();
+        const index = list.findIndex((i) => i.id === imageId);
+        if (index === -1) return;
+
+        const img = list[index];
+        state.lightboxImageId = img.id;
+
+        el.lightboxTitle.textContent = img.title;
+        el.lightboxCounter.textContent = `第 ${index + 1} / ${list.length} 張`;
+        el.lightboxImg.src = sanitizeUrl(img.imageUrl);
+        el.lightboxImg.onerror = function () {
+          this.onerror = null;
+          this.src = FALLBACK_IMAGE;
+        };
+        el.lightboxNote.textContent = img.note || '尚未填寫備註說明。';
+
+        const showNav = list.length > 1;
+        el.lightboxPrevBtn.classList.toggle('hidden', !showNav);
+        el.lightboxNextBtn.classList.toggle('hidden', !showNav);
+
+        openModal(el.lightboxModal);
+      }
+
+      function stepLightbox(direction) {
+        if (!state.lightboxImageId) return;
+        const list = getFilteredImagesInActiveFolder();
+        if (list.length <= 1) return;
+        const currentIndex = list.findIndex((i) => i.id === state.lightboxImageId);
+        if (currentIndex === -1) return;
+        const nextIndex = (currentIndex + direction + list.length) % list.length;
+        openLightbox(list[nextIndex].id);
+      }
+
+      // 下載圖片（相容 assets/ 與 data:image/）
+      async function downloadImageItem(imageId) {
+        const item = state.data.images.find((i) => i.id === imageId);
+        if (!item) return;
+
+        const safeUrl = sanitizeUrl(item.imageUrl);
+        const safeBaseName = (item.title || 'chibi-meme').replace(/[\\/:*?"<>|]/g, '_');
+
+        function guessExtension(url, mimeType = '') {
+          if (mimeType.includes('svg')) return 'svg';
+          if (mimeType.includes('png')) return 'png';
+          if (mimeType.includes('webp')) return 'webp';
+          if (mimeType.includes('gif')) return 'gif';
+          if (mimeType.includes('jpeg') || mimeType.includes('jpg')) return 'jpg';
+          const match = url.match(/\.([a-zA-Z0-9]+)(?:\?|#|$)/);
+          return match ? match[1].toLowerCase() : 'png';
+        }
+
+        function triggerAnchor(href, filename) {
+          const a = document.createElement('a');
+          a.href = href;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }
+
+        if (safeUrl.startsWith('data:image/')) {
+          const mime = safeUrl.slice(5, safeUrl.indexOf(';'));
+          const ext = guessExtension(safeUrl, mime);
+          triggerAnchor(safeUrl, `${safeBaseName}.${ext}`);
+          showToast(`已開始下載「${item.title}」`);
+          return;
+        }
+
+        try {
+          const response = await fetch(safeUrl);
+          if (!response.ok) throw new Error('Fetch failed');
+          const blob = await response.blob();
+          const blobUrl = URL.createObjectURL(blob);
+          const ext = guessExtension(safeUrl, blob.type);
+          triggerAnchor(blobUrl, `${safeBaseName}.${ext}`);
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+          showToast(`已開始下載「${item.title}」`);
+        } catch {
+          // file:// 本機雙擊開啟時 fetch 可能受限，改以直接連結下載
+          const ext = guessExtension(safeUrl);
+          triggerAnchor(safeUrl, `${safeBaseName}.${ext}`);
+          showToast(`已觸發下載「${item.title}」`);
+        }
+      }
+
+      // 確認視窗
+      function openConfirmModal({ title, message, confirmLabel = '確定刪除', isDanger = true, onConfirm }) {
+        el.confirmTitle.textContent = title;
+        el.confirmMessage.textContent = message;
+        el.confirmActionBtn.textContent = confirmLabel;
+        el.confirmActionBtn.className = isDanger
+          ? 'rounded-2xl bg-rose-500 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-600'
+          : 'rounded-2xl bg-amber-500 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-600';
+        state.pendingConfirmAction = onConfirm;
+        openModal(el.confirmModal);
+      }
+
+      // 匯出 JSON Modal
+      function openExportModal() {
+        const jsonString = JSON.stringify(state.data, null, 2);
+        el.exportJsonTextarea.value = jsonString;
+
+        const base64Folders = state.data.folders.filter((f) => String(f.coverUrl).startsWith('data:image/'));
+        const base64Images = state.data.images.filter((i) => String(i.imageUrl).startsWith('data:image/'));
+
+        if (base64Folders.length > 0 || base64Images.length > 0) {
+          const items = [
+            ...base64Folders.map((f) => `資料夾封面「${escapeHtml(f.name)}」`),
+            ...base64Images.map((i) => `梗圖「${escapeHtml(i.title)}」`)
+          ];
+          el.exportBase64Warning.innerHTML = `
+            <p class="font-bold">⚠️ 偵測到 ${items.length} 個項目仍使用「本地測試上傳圖（Base64）」：</p>
+            <p class="mt-1">${items.join('、')}</p>
+            <p class="mt-1">建議先將實體圖片放進專案的 <code class="rounded bg-amber-100 px-1">assets/</code> 資料夾，再把 JSON 中的 <code class="rounded bg-amber-100 px-1">data:image/...</code> 改為 <code class="rounded bg-amber-100 px-1">assets/檔名.png</code>，這樣貼回 <code class="rounded bg-amber-100 px-1">index.html</code> 會更乾淨輕量！</p>
+          `;
+          el.exportBase64Warning.classList.remove('hidden');
+        } else {
+          el.exportBase64Warning.classList.add('hidden');
+        }
+
+        openModal(el.exportModal);
+      }
+
+      // ==================== 事件綁定 ====================
+      function bindEvents() {
+        el.brandHomeBtn.addEventListener('click', () => switchView('folders'));
+        el.backToFoldersBtn.addEventListener('click', () => switchView('folders'));
+
+        el.folderSearchInput.addEventListener('input', (e) => {
+          state.folderSearch = e.target.value;
+          renderFoldersView();
+        });
+
+        el.imageSearchInput.addEventListener('input', (e) => {
+          state.imageSearch = e.target.value;
+          renderDetailView();
+        });
+
+        el.createFolderBtn.addEventListener('click', () => openFolderModal());
+        el.emptyCreateFolderBtn.addEventListener('click', () => openFolderModal());
+
+        el.editFolderBtn.addEventListener('click', () => {
+          if (state.activeFolderId) openFolderModal(state.activeFolderId);
+        });
+
+        el.deleteFolderBtn.addEventListener('click', () => {
+          const folder = state.data.folders.find((f) => f.id === state.activeFolderId);
+          if (!folder) return;
+          const count = getImagesByFolder(folder.id).length;
+          openConfirmModal({
+            title: '刪除主題資料夾',
+            message: `確定要刪除「${folder.name}」嗎？此資料夾內的 ${count} 張梗圖也會一併移除，且無法復原。`,
+            confirmLabel: '確定刪除',
+            onConfirm: () => {
+              state.data.folders = state.data.folders.filter((f) => f.id !== folder.id);
+              state.data.images = state.data.images.filter((i) => i.folderId !== folder.id);
+              if (saveData()) {
+                showToast(`已刪除資料夾「${folder.name}」及內部 ${count} 張梗圖`);
+              }
+              switchView('folders');
+            }
+          });
+        });
+
+        el.addImageBtn.addEventListener('click', () => openImageModal());
+        el.emptyAddImageBtn.addEventListener('click', () => openImageModal());
+
+        // 首頁資料夾點擊委派
+        el.foldersGrid.addEventListener('click', (e) => {
+          const card = e.target.closest('[data-action="open-folder"]');
+          if (!card) return;
+          switchView('detail', card.dataset.id);
+        });
+
+        // 內頁梗圖卡片操作委派
+        el.imagesGrid.addEventListener('click', (e) => {
+          const target = e.target.closest('[data-action]');
+          if (!target) return;
+          const action = target.dataset.action;
+          const id = target.dataset.id;
+
+          if (action === 'preview-image') {
+            openLightbox(id);
+          } else if (action === 'download-image') {
+            downloadImageItem(id);
+          } else if (action === 'edit-image') {
+            openImageModal(id);
+          } else if (action === 'delete-image') {
+            const item = state.data.images.find((i) => i.id === id);
+            if (!item) return;
+            openConfirmModal({
+              title: '刪除梗圖',
+              message: `確定要刪除「${item.title}」這張梗圖嗎？`,
+              confirmLabel: '確定刪除',
+              onConfirm: () => {
+                state.data.images = state.data.images.filter((i) => i.id !== id);
+                if (saveData()) {
+                  showToast(`已刪除梗圖「${item.title}」`);
+                }
+                renderDetailView();
+              }
+            });
+          }
+        });
+
+        // 資料夾表單檔案與路徑連動
+        el.folderCoverFile.addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          try {
+            const dataUrl = await readImageFileAsDataUrl(file);
+            el.folderCoverPathInput.value = dataUrl;
+            updatePreview(el.folderCoverPreview, el.folderCoverPlaceholder, dataUrl);
+          } catch (err) {
+            el.folderFormError.textContent = err.message;
+            el.folderFormError.classList.remove('hidden');
+          }
+        });
+
+        el.folderCoverPathInput.addEventListener('input', (e) => {
+          updatePreview(el.folderCoverPreview, el.folderCoverPlaceholder, e.target.value);
+        });
+
+        el.folderForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const id = el.folderFormId.value;
+          const name = el.folderNameInput.value.trim();
+          const description = el.folderDescInput.value.trim();
+          const coverUrl = el.folderCoverPathInput.value.trim();
+
+          if (!name) {
+            el.folderFormError.textContent = '請輸入主題資料夾名稱。';
+            el.folderFormError.classList.remove('hidden');
+            el.folderNameInput.focus();
+            return;
+          }
+          if (!coverUrl) {
+            el.folderFormError.textContent = '請上傳封面圖片，或填入有效的圖片路徑（如 assets/cover.svg）。';
+            el.folderFormError.classList.remove('hidden');
+            return;
+          }
+
+          if (id) {
+            const idx = state.data.folders.findIndex((f) => f.id === id);
+            if (idx !== -1) {
+              state.data.folders[idx] = {
+                ...state.data.folders[idx],
+                name,
+                description,
+                coverUrl
+              };
+            }
+          } else {
+            state.data.folders.unshift({
+              id: generateId('folder'),
+              name,
+              description,
+              coverUrl,
+              createdAt: new Date().toISOString()
+            });
+          }
+
+          if (saveData()) {
+            showToast(id ? `已更新資料夾「${name}」` : `已建立新主題「${name}」`);
+            closeModal(el.folderModal);
+            if (state.currentView === 'detail') {
+              renderDetailView();
+            } else {
+              renderFoldersView();
+            }
+          }
+        });
+
+        // 梗圖表單檔案與路徑連動
+        el.imageFileInput.addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          try {
+            const dataUrl = await readImageFileAsDataUrl(file);
+            el.imagePathInput.value = dataUrl;
+            updatePreview(el.imageFilePreview, el.imageFilePlaceholder, dataUrl);
+            if (!el.imageTitleInput.value.trim()) {
+              el.imageTitleInput.value = file.name.replace(/\.[^/.]+$/, '');
+            }
+          } catch (err) {
+            el.imageFormError.textContent = err.message;
+            el.imageFormError.classList.remove('hidden');
+          }
+        });
+
+        el.imagePathInput.addEventListener('input', (e) => {
+          updatePreview(el.imageFilePreview, el.imageFilePlaceholder, e.target.value);
+        });
+
+        el.imageForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const id = el.imageFormId.value;
+          const title = el.imageTitleInput.value.trim();
+          const note = el.imageNoteInput.value.trim();
+          const imageUrl = el.imagePathInput.value.trim();
+
+          if (!title) {
+            el.imageFormError.textContent = '請輸入梗圖標題。';
+            el.imageFormError.classList.remove('hidden');
+            el.imageTitleInput.focus();
+            return;
+          }
+          if (!imageUrl) {
+            el.imageFormError.textContent = '請上傳圖片檔案，或填入有效的圖片路徑（如 assets/meme.png）。';
+            el.imageFormError.classList.remove('hidden');
+            return;
+          }
+
+          if (id) {
+            const idx = state.data.images.findIndex((i) => i.id === id);
+            if (idx !== -1) {
+              state.data.images[idx] = {
+                ...state.data.images[idx],
+                title,
+                note,
+                imageUrl
+              };
+            }
+          } else {
+            state.data.images.unshift({
+              id: generateId('img'),
+              folderId: state.activeFolderId,
+              title,
+              note,
+              imageUrl,
+              createdAt: new Date().toISOString()
+            });
+          }
+
+          if (saveData()) {
+            showToast(id ? `已更新梗圖「${title}」` : `已新增梗圖「${title}」`);
+            closeModal(el.imageModal);
+            renderDetailView();
+          }
+        });
+
+        // 燈箱操作
+        el.lightboxPrevBtn.addEventListener('click', () => stepLightbox(-1));
+        el.lightboxNextBtn.addEventListener('click', () => stepLightbox(1));
+        el.lightboxDownloadBtn.addEventListener('click', () => {
+          if (state.lightboxImageId) downloadImageItem(state.lightboxImageId);
+        });
+
+        // 確認對話框按鈕
+        el.confirmActionBtn.addEventListener('click', () => {
+          const action = state.pendingConfirmAction;
+          state.pendingConfirmAction = null;
+          closeModal(el.confirmModal);
+          if (typeof action === 'function') action();
+        });
+
+        // 重設公開版與匯出 JSON
+        el.resetPublicBtn.addEventListener('click', () => {
+          openConfirmModal({
+            title: '重設為公開預設資料',
+            message: '這會清除目前瀏覽器內尚未匯出的本地新增/修改暫存，並還原成 index.html 內的 initialData 公開版本。確定要重設嗎？',
+            confirmLabel: '確定重設',
+            isDanger: false,
+            onConfirm: () => {
+              localStorage.removeItem(STORAGE_KEY);
+              state.data = cloneData(initialData);
+              saveData();
+              showToast('已還原為公開預設資料');
+              switchView('folders');
+            }
+          });
+        });
+
+        el.exportDataBtn.addEventListener('click', openExportModal);
+
+        el.copyJsonBtn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(el.exportJsonTextarea.value);
+            showToast('已複製 JSON！可直接貼回 index.html 的 initialData');
+          } catch {
+            el.exportJsonTextarea.select();
+            document.execCommand('copy');
+            showToast('已選取並複製 JSON！');
+          }
+        });
+
+        el.downloadJsonBtn.addEventListener('click', () => {
+          const blob = new Blob([el.exportJsonTextarea.value], { type: 'application/json;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'chibi-initialData.json';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('已下載 chibi-initialData.json');
+        });
+
+        // 關閉所有 Modal 的通用按鈕與遮罩點擊
+        document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const modal = document.getElementById(btn.dataset.closeModal);
+            if (modal) closeModal(modal);
+          });
+        });
+
+        [el.folderModal, el.imageModal, el.lightboxModal, el.confirmModal, el.exportModal].forEach((modal) => {
+          modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal(modal);
+          });
+        });
+
+        // 鍵盤快捷鍵（Esc 關閉彈窗、左右方向鍵切換燈箱圖片）
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            [el.lightboxModal, el.confirmModal, el.exportModal, el.folderModal, el.imageModal].forEach((m) => {
+              if (!m.classList.contains('hidden')) closeModal(m);
+            });
+          } else if (!el.lightboxModal.classList.contains('hidden')) {
+            if (e.key === 'ArrowLeft') stepLightbox(-1);
+            if (e.key === 'ArrowRight') stepLightbox(1);
+          }
+        });
+      }
+
+      // ==================== 啟動應用程式 ====================
+      function init() {
+        loadData();
+        bindEvents();
+        switchView('folders');
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
